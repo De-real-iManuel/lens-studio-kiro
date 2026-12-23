@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tgz
+.env
+.env.*
+*.log
+.DS_Store
+# Local state that must never be committed
+.kiro/settings/mcp.json
+.mcp.json
+*.bak-*

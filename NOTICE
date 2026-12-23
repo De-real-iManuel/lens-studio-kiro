@@ -1,0 +1,17 @@
+Lens Studio for Kiro
+Copyright 2026 lens-studio-kiro contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This is an independent community project. It is not an official product of, and is not endorsed by,
+Snap Inc., Specs Inc., or Amazon Web Services. Lens Studio, Snapchat, Spectacles and SPECS are names
+of their respective owners and are used here only to identify the software this tool works with.
+
+This package does not contain or redistribute CLAD. At install time it downloads
+https://github.com/lens-studio-devs/ls-extensions (plugins/ls-clad), Copyright 2026 Specs Inc.,
+licensed under the Apache License, Version 2.0, at the commit pinned in upstream.json.
+Copies that the installer places on a user's machine carry the upstream LICENSE and a NOTICE
+that identifies the upstream source and states that the files are unmodified.
+
+The design of the Kiro integration was derived from a working prototype developed in a private
+project by the same authors; no third-party code was incorporated beyond the above.
