@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lens-studio-clad",
+  "displayName": "Lens Studio for Kiro (CLAD)",
+  "version": "{{VERSION}}",
+  "description": "Community integration: CLAD skills for Lens Studio and Specs development packaged for Kiro, with workflow guidance for the Lens Studio MCP server. Independent project, not an official Snap, Lens Studio or Kiro product.",
+  "author": {
+    "name": "lens-studio-kiro contributors; CLAD content by Specs Inc. (Lens Studio Team)"
+  },
+  "homepage": "https://github.com/De-real-iManuel/lens-studio-kiro",
+  "repository": "https://github.com/De-real-iManuel/lens-studio-kiro",
+  "license": "Apache-2.0",
+  "keywords": [
+    "lens-studio",
+    "lens studio",
+    "spectacles",
+    "specs",
+    "snap",
+    "ar",
+    "lens",
+    "clad",
+    "leaf"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Lens Studio liveness check (lens-studio-kiro)",
+      "trigger": "PreToolUse",
+      "matcher": "lens-studio",
+      "action": { "type": "command", "command": "node .kiro/hooks/lens-studio-liveness.mjs" },
+      "timeout": 10
+    }
+  ]
+}
