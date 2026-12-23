@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/lens-studio-devs/ls-extensions.git",
+  "commit": "9bb47986dca4a48e541104ba58ab79f13447ffb6",
+  "plugin": "plugins/ls-clad",
+  "pluginName": "ls-clad",
+  "pluginVersion": "1.2.1",
+  "license": "Apache-2.0",
+  "expectedSkillCount": 77,
+  "pinnedOn": "2026-12-23"
+}
