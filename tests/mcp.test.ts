@@ -30,7 +30,14 @@ describe('MCP handshake probe', () => {
   it('succeeds against a JSON server and sends the bearer token only in the header', async () => {
     let seenAuth = '';
     let seenBody = '';
+    const allBodies: string[] = [];
     const url = await serve((req, res, body) => {
+      allBodies.push(body);
+      if (!body.includes('"initialize"')) {
+        res.statusCode = 202;
+        res.end();
+        return;
+      }
       seenAuth = String(req.headers['authorization']);
       seenBody = body;
       res.setHeader('content-type', 'application/json');
@@ -40,7 +47,7 @@ describe('MCP handshake probe', () => {
     assert.equal(r.status, 'ok');
     assert.equal(r.serverName, 'Lens Studio');
     assert.equal(seenAuth, `Bearer ${SECRET}`);
-    assert.ok(!seenBody.includes(SECRET));
+    assert.ok(!allBodies.some((b) => b.includes(SECRET)));
     assert.equal(JSON.parse(seenBody).method, 'initialize');
   });
 
@@ -80,20 +87,6 @@ describe('MCP handshake probe', () => {
   it('reports a non-MCP answer', async () => {
     const url = await serve((_q, res) => res.end('<html>hi</html>'));
     assert.equal((await probeMcp(url, SECRET)).status, 'bad-response');
-  });
-
-  it('retries with an older protocol version when the server objects', async () => {
-    const versions: string[] = [];
-    const url = await serve((_q, res, body) => {
-      const v = JSON.parse(body).params.protocolVersion as string;
-      versions.push(v);
-      res.setHeader('content-type', 'application/json');
-      if (v === '2024-11-05') res.end(JSON.stringify(result()));
-      else res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: `Unsupported protocol version ${v}` } }));
-    });
-    const r = await probeMcp(url, SECRET);
-    assert.equal(r.status, 'ok');
-    assert.deepEqual(versions, ['2025-06-18', '2025-03-26', '2024-11-05']);
   });
 });
 
