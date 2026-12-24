@@ -11,8 +11,22 @@ Status words: **Verified** (observed on a real machine on 2026-12-23), **Unverif
 | Kiro connects to Lens Studio's MCP server (HTTP, bearer header from `${ENV}`) | Verified | Windows. Read-only `scene-graphql` query returned 119 objects. |
 | Lens Studio tools visible and callable in Kiro | Verified | About 40 tools listed, including `scene-graphql`, `asset-graphql`, `VirtualScene`, `ExecuteEditorCode`, `RecompileTypeScriptTool`, `RunAndCollectLogsTool`, `CaptureRuntimeViewTool`, `QueryRuntimeSceneTool`, `PreviewPanelTool`, and the `leaf_*` tools. The server decides the list; this project does not add tools. |
 | Dynamic port handling | Verified (config rewrite), Unverified (live restart cycle) | `setup` re-reads `.mcp.json`; `doctor` reports a port mismatch. |
-| macOS and Linux | Unverified | Token storage and detection paths are unit-tested with mocked system calls. Lens Studio has no Linux build. |
+| macOS and Linux token storage | Partly verified | See the matrix below. Real systemd loading of `environment.d` and real GUI-launch behavior on macOS have not been tested. Lens Studio has no Linux build. |
 | Kiro CLI | Unverified | Same MCP and agent files are expected to work; not tested. |
+
+## Token persistence verification matrix
+
+| Check | Windows | Linux | macOS |
+|---|---|---|---|
+| Command construction, stdin transfer, error handling, redaction (mocked system calls) | Automated, CI | Automated, CI | Automated, CI |
+| Real PowerShell round trip with quotes, `$`, backticks, `%` (throwaway variable name) | Automated on the Windows runner; also run on the maintainer's machine | n/a | n/a |
+| Real `sh` sources the snippet and gets the exact token for 28 hostile tokens | Run with Git's sh on the maintainer's machine; not on the Windows runner | Automated on the Linux runner | Automated on the macOS runner |
+| Real file modes 0600 and 0700 | n/a (Windows ignores modes) | Automated on the Linux runner | Automated on the macOS runner |
+| `environment.d` encoding | n/a | Checked against an independent decoder written from environment.d(5); **not** loaded by a real systemd | n/a |
+| Real `launchctl setenv`, read back, unset | n/a | n/a | Automated on the macOS runner only if that job runs (`LSK_REAL_PLATFORM_TESTS=1`) |
+| Reboot persistence | Windows env persists | not tested | launchd does **not** persist across reboot (documented) |
+
+The macOS CI jobs did not execute at all in the first CI run on `main` (they were cancelled after 15 minutes without starting a step). Treat macOS as unverified until a run shows those jobs finishing.
 
 ## CLAD skills (77)
 

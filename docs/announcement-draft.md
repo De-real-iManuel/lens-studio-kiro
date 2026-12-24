@@ -13,7 +13,7 @@ cd my-lens-project
 npx lens-studio-kiro setup
 ```
 
-It finds the MCP endpoint Lens Studio generated for your project, writes Kiro's MCP config (the token stays in an environment variable, never in a file), downloads CLAD at a pinned commit, and registers a few Kiro agents. `npx lens-studio-kiro doctor` checks the whole chain.
+It finds the MCP endpoint Lens Studio generated for your project, writes Kiro's MCP config (the token stays in an environment variable, never in a file), downloads CLAD at a pinned commit, and registers a few Kiro agents. `npx lens-studio-kiro doctor` checks the whole chain; it sends Lens Studio one MCP handshake (`--offline` skips it).
 
 What it is not: not an official Snap, Lens Studio or Kiro product, not a new MCP server, not a fork of CLAD.
 

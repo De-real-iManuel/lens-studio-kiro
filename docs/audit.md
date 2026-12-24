@@ -55,3 +55,21 @@ Everything was found. Nothing was missing.
 - The prototype's `.gitignore` rule for the MCP config only matched at the repository root, so a nested workspace would have committed it. The managed `.gitignore` block now ignores the file inside each project.
 - The prototype setup was Windows-only and hard-coded. It is now a cross-platform CLI.
 - The first MCP probe implementation waited for an event stream to close and timed out against servers that keep it open. Reading now stops at the first complete message (unit-tested against a server that never closes the stream; **not yet confirmed against the live Lens Studio server**).
+
+## 7. Hardening pass (2026-12-23, branch `hardening/security-and-prerelease`)
+
+Findings from the code review that were confirmed and fixed (details in CHANGELOG.md and SECURITY.md):
+
+- **Token written to a shell file with single quotes.** A token containing `'` would have broken out of the quoting. Replaced by a `0600` token file read by a constant snippet, and an `environment.d` encoder that follows environment.d(5). Tested against 28 hostile tokens, including with a real `sh`.
+- **Windows token in PowerShell source.** It was already on stdin; the PowerShell source is now provably constant (tested), and the value must read back identically before success is reported.
+- **macOS `launchctl setenv`** passes the token as an argument. Now opt-in (`--launchd`) with the exposure documented and shown before applying.
+- **MCP probe could send up to three `initialize` requests**, retrying on any error mentioning `version` and after ambiguous failures. Now one request, plus at most one sequential retry after an explicit -32602 unsupported-version error. The `initialized` notification and session end were missing; added.
+- **`doctor` presented as local.** It contacts Lens Studio. Help, output and docs now say so; `--offline` added.
+- **Merge dropped user settings** on an existing `lens-studio` entry (for example `autoApprove`). Now preserved.
+- **Interrupted setup** left no record. The manifest is written first with status `installing`; `doctor` reports it; re-running repairs it.
+- **Power rewritten on every run and not atomic.** Now built in a staging directory, swapped in with renames, and skipped when up to date.
+- **`uninstall` deleted its manifest even when it kept edited files**, so `--force` could never finish the job. Now it keeps a manifest of the leftovers (found by a new regression test). It also crashed when `.kiro/agents` was a file (found by a new regression test).
+- **`--purge` could delete inside any directory named by `LENS_STUDIO_KIRO_HOME`.** It now deletes only inside a state directory this tool marked as its own.
+- **`.gitignore` was modified without a backup.** Now backed up when it changes.
+
+Still unverified: Kiro import of the generated Power, `skill://~` expansion, real systemd and macOS GUI behavior, hook matcher, any real Lens Studio call other than the read-only `scene-graphql` query made earlier.
