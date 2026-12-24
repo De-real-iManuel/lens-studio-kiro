@@ -26,7 +26,7 @@ Status words: **Verified** (observed on a real machine on 2026-12-23), **Unverif
 | Real `launchctl setenv`, read back, unset | n/a | n/a | Automated on the macOS runner only if that job runs (`LSK_REAL_PLATFORM_TESTS=1`) |
 | Reboot persistence | Windows env persists | not tested | launchd does **not** persist across reboot (documented) |
 
-The macOS CI jobs did not execute at all in the first CI run on `main` (they were cancelled after 15 minutes without starting a step). Treat macOS as unverified until a run shows those jobs finishing.
+CI evidence (GitHub Actions run 51638584401 on branch `hardening/security-and-prerelease`, 2026-12-24): all Ubuntu and Windows jobs and the package job passed; macOS jobs for Node 18 and 22 ran to completion with 169 of 169 tests passing, including the real `launchctl` test, real `sh`, and real file-mode tests. The macOS Node 20 job stayed queued for a runner and was cancelled by GitHub (twice, including on `main` earlier, where all three macOS jobs were cancelled the same way). That is a runner-availability problem, not a test failure, but the Node 20 macOS combination has therefore not been shown to pass. Linux jobs ran the Linux-specific tests; no Linux desktop or real systemd was involved.
 
 ## CLAD skills (77)
 
