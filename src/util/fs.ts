@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function ensureDir(dir: string): void {
-  mkdirSync(dir, { recursive: true });
+export function ensureDir(dir: string, mode?: number): void {
+  mkdirSync(dir, mode === undefined ? { recursive: true } : { recursive: true, mode });
 }
 
 export function sha256(data: string | Buffer): string {
@@ -23,8 +23,15 @@ export function fileSha256(path: string): string | undefined {
 export function writeFileAtomic(path: string, content: string, mode?: number): void {
   ensureDir(dirname(path));
   const tmp = `${path}.${randomBytes(4).toString('hex')}.tmp`;
-  writeFileSync(tmp, content, mode === undefined ? { encoding: 'utf8' } : { encoding: 'utf8', mode });
-  renameSync(tmp, path);
+  try {
+    writeFileSync(tmp, content, mode === undefined ? { encoding: 'utf8' } : { encoding: 'utf8', mode });
+    renameSync(tmp, path);
+  } catch (e) {
+    rmSync(tmp, { force: true });
+    throw e;
+  }
+  // The creation mode is reduced by the umask and ignored when the file already existed; set it explicitly.
+  if (mode !== undefined) chmodSync(path, mode);
 }
 
 function stamp(): string {
