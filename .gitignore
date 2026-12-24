@@ -9,3 +9,5 @@ dist/
 .kiro/settings/mcp.json
 .mcp.json
 *.bak-*
+
+test-out.txt

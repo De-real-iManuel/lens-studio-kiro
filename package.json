@@ -1,50 +1,58 @@
 {
-  "name": "lens-studio-kiro",
-  "version": "0.1.0",
-  "description": "Independent community integration that connects Kiro IDE to Lens Studio's built-in MCP server and the CLAD skills and agents.",
-  "license": "Apache-2.0",
-  "type": "module",
-  "bin": {
-    "lens-studio-kiro": "dist/src/cli/main.js"
-  },
-  "files": [
-    "dist/src",
-    "templates",
-    "power",
-    "upstream.json",
-    "NOTICE",
-    "LICENSE",
-    "README.md"
-  ],
-  "engines": {
-    "node": ">=18.17"
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "clean": "node scripts/clean.mjs",
-    "test": "npm run clean && npm run build && node scripts/test.mjs",
-    "prepack": "npm run clean && npm run build"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/De-real-iManuel/lens-studio-kiro.git"
-  },
-  "homepage": "https://github.com/De-real-iManuel/lens-studio-kiro#readme",
-  "bugs": {
-    "url": "https://github.com/De-real-iManuel/lens-studio-kiro/issues"
-  },
-  "keywords": [
-    "kiro",
-    "lens-studio",
-    "spectacles",
-    "specs",
-    "snap",
-    "mcp",
-    "clad",
-    "ar"
-  ],
-  "devDependencies": {
-    "@types/node": "^20.14.0",
-    "typescript": "^5.6.0"
-  }
+    "name":  "lens-studio-kiro",
+    "version":  "0.1.0",
+    "description":  "Independent community integration that connects Kiro IDE to Lens Studio\u0027s built-in MCP server and the CLAD skills and agents.",
+    "license":  "Apache-2.0",
+    "author":  {
+                   "name":  "Emmanuel Nwajari",
+                   "url":  "https://github.com/De-real-iManuel"
+               },
+    "type":  "module",
+    "bin":  {
+                "lens-studio-kiro":  "dist/src/cli/main.js"
+            },
+    "files":  [
+                  "dist/src",
+                  "templates",
+                  "power",
+                  "upstream.json",
+                  "NOTICE",
+                  "LICENSE",
+                  "README.md"
+              ],
+    "engines":  {
+                    "node":  "\u003e=18.17"
+                },
+    "scripts":  {
+                    "build":  "tsc -p tsconfig.json",
+                    "clean":  "node scripts/clean.mjs",
+                    "test":  "npm run clean \u0026\u0026 npm run build \u0026\u0026 node scripts/test.mjs",
+                    "prepack":  "npm run clean \u0026\u0026 npm run build",
+                    "typecheck":  "tsc -p tsconfig.json --noEmit",
+                    "lint":  "node scripts/lint.mjs",
+                    "verify:workflows":  "node scripts/verify-workflows.mjs",
+                    "check:pack":  "node scripts/check-pack.mjs"
+                },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/De-real-iManuel/lens-studio-kiro.git"
+                   },
+    "homepage":  "https://github.com/De-real-iManuel/lens-studio-kiro#readme",
+    "bugs":  {
+                 "url":  "https://github.com/De-real-iManuel/lens-studio-kiro/issues"
+             },
+    "keywords":  [
+                     "kiro",
+                     "lens-studio",
+                     "spectacles",
+                     "specs",
+                     "snap",
+                     "mcp",
+                     "clad",
+                     "ar"
+                 ],
+    "devDependencies":  {
+                            "@types/node":  "^20.14.0",
+                            "typescript":  "^5.6.0"
+                        }
 }

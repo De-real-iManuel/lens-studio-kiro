@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, 'hardening/**']
   pull_request:
 jobs:
   test:
@@ -11,19 +11,38 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: [18, 20, 22]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      # Enables tests that touch the real OS (launchctl on macOS). They use throwaway variable names.
+      LSK_REAL_PLATFORM_TESTS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
   package:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm ci
+      - run: npm run build
+      - name: Fetch the pinned CLAD commit
+        run: |
+          pin=$(node -p "require('./upstream.json').commit")
+          git init -q upstream-checkout
+          git -C upstream-checkout remote add origin https://github.com/lens-studio-devs/ls-extensions.git
+          git -C upstream-checkout fetch -q --depth 1 origin "$pin"
+          git -C upstream-checkout checkout -q FETCH_HEAD
+      - name: Verify workflow documentation against the pinned upstream
+        run: node scripts/verify-workflows.mjs upstream-checkout
       - run: npm pack --dry-run
+      - name: Check package contents
+        run: npm run check:pack
