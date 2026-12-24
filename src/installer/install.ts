@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyGitignore, mcpConfigPath, planMcpConfig, readMcpConfig, writeMcpConfig, type McpPlan } from '../config/kiroConfig.js';
 import { readManifest, writeManifest, type InstallManifest, type ManagedFile } from '../config/manifest.js';
-import type { TokenStore } from '../config/tokenStore.js';
+import { redactSecrets } from '../config/token.js';
+import type { PersistOptions, TokenStore } from '../config/tokenStore.js';
 import { MCP_SERVER_NAME } from '../platform.js';
 import { loadPin, pluginRoot } from '../upstream.js';
 import { backupFile, packageRoot, sha256, writeFileAtomic } from '../util/fs.js';
@@ -28,6 +29,7 @@ export interface InstallPlan {
   persistToken: boolean;
   buildPower: boolean;
   withHook: boolean;
+  tokenOptions: PersistOptions;
 }
 
 export interface PlanInput {
@@ -36,6 +38,7 @@ export interface PlanInput {
   withHook: boolean;
   persistToken: boolean;
   buildPower: boolean;
+  tokenOptions?: PersistOptions;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -78,23 +81,26 @@ export function planInstall(input: PlanInput): InstallPlan {
     persistToken: input.persistToken,
     buildPower: input.buildPower,
     withHook: input.withHook,
+    tokenOptions: input.tokenOptions ?? {},
   };
 }
 
-export function describePlan(plan: InstallPlan): string[] {
+export function describePlan(plan: InstallPlan, tokenDescription?: string): string[] {
   const lines: string[] = [];
   const mcpRel = '.kiro/settings/mcp.json';
   const verb: Record<string, string> = { create: 'create', add: 'add the lens-studio server to', update: 'update the lens-studio server in', unchanged: 'keep (already correct)' };
   lines.push(`${verb[plan.mcp.change]} ${mcpRel} (token referenced as \${LENS_STUDIO_MCP_TOKEN}, not stored)`);
   if (plan.mcp.replacesHardcodedSecret) lines.push('  ! the existing lens-studio entry contains a literal token; it will be replaced (a backup is kept)');
+  if (plan.mcp.replacesLocalCommand) lines.push('  ! the existing lens-studio entry starts a local command; it will be switched to the HTTP endpoint (a backup is kept)');
+  if (plan.mcp.preservedKeys.length > 0) lines.push(`  your other settings on that entry are kept: ${plan.mcp.preservedKeys.join(', ')}`);
   for (const f of plan.files) {
     const v = f.status === 'create' ? 'create' : f.status === 'update' ? 'update (backup kept)' : f.status === 'unchanged' ? 'keep (already current)' : 'REPLACE a file you own (backup kept)';
     lines.push(`${v} ${f.rel}`);
   }
-  lines.push('add a managed block to .gitignore (mcp.json, backups, install manifest)');
+  lines.push('add or refresh a managed block in .gitignore (mcp.json, backups, install manifest; backup kept if it changes)');
   lines.push('write .kiro/lens-studio-kiro.json (list of managed files)');
-  if (plan.persistToken) lines.push('store the bearer token as a user-level environment variable');
-  if (plan.buildPower) lines.push('build the Kiro Power in the per-user state directory (outside the project)');
+  if (plan.persistToken) lines.push(tokenDescription ?? 'store the bearer token for Kiro');
+  if (plan.buildPower) lines.push('build the Kiro Power in the per-user state directory (outside the project; skipped if already up to date)');
   return lines;
 }
 
@@ -109,63 +115,109 @@ export interface ApplyInput {
 export interface ApplyResult {
   backups: string[];
   powerPath?: string;
+  powerRebuilt?: boolean;
   tokenNote?: string;
   tokenStored: boolean;
+  warnings: string[];
   manifest: InstallManifest;
+}
+
+/** Thrown when setup stops part-way. The message says what state the project is in and how to recover. */
+export class InstallError extends Error {
+  constructor(
+    message: string,
+    readonly backups: string[],
+  ) {
+    super(message);
+    this.name = 'InstallError';
+  }
 }
 
 export function applyInstall(input: ApplyInput): ApplyResult {
   const { plan } = input;
   const backups: string[] = [];
+  const warnings: string[] = [];
   const keep = (p: string) => {
     const b = backupFile(p);
     if (b) backups.push(b);
   };
 
-  // MCP config first: it is the piece other tools depend on.
-  const existedBefore = existsSync(plan.mcpPath);
-  if (plan.mcp.change !== 'unchanged') {
-    keep(plan.mcpPath);
-    writeMcpConfig(plan.mcpPath, plan.mcp.next);
-  }
-
-  const managed: ManagedFile[] = [];
-  for (const f of plan.files) {
-    const abs = join(plan.projectDir, ...f.rel.split('/'));
-    if (f.status !== 'unchanged') {
-      if (f.status === 'update' || f.status === 'replace-user-file') keep(abs);
-      writeFileAtomic(abs, f.content);
-    }
-    managed.push({ path: f.rel, sha256: sha256(f.content) });
-  }
-
-  applyGitignore(plan.gitignorePath);
-
-  let tokenStored = false;
-  let tokenNote: string | undefined;
-  if (plan.persistToken && input.token) {
-    const r = input.tokenStore.persist(input.token);
-    tokenStored = r.ok;
-    tokenNote = r.ok ? r.note : r.note ?? 'The token could not be stored.';
-  }
-
-  let powerPath: string | undefined;
-  if (plan.buildPower) powerPath = buildPower(input.checkout, input.env ?? process.env);
-
   const pin = loadPin();
   const previous = readManifest(plan.projectDir);
+  const existedBefore = existsSync(plan.mcpPath);
+  const managed: ManagedFile[] = plan.files.map((f) => ({ path: f.rel, sha256: sha256(f.content) }));
   const manifest: InstallManifest = {
     tool: 'lens-studio-kiro',
     version: packageVersion(),
     installedAt: new Date().toISOString(),
+    status: 'installing',
     upstream: { repository: pin.repository, commit: pin.commit, pluginVersion: pin.pluginVersion },
     mcp: { server: MCP_SERVER_NAME, url: plan.url, createdFile: previous?.mcp.createdFile ?? !existedBefore },
     gitignoreManaged: true,
     files: managed,
   };
+
+  // Record intent first. If anything below stops part-way, doctor sees an "installing" manifest, uninstall knows
+  // exactly which files to consider, and re-running setup repairs it.
   writeManifest(plan.projectDir, manifest);
-  const result: ApplyResult = { backups, tokenStored, manifest };
+
+  let step = 'preparing';
+  try {
+    step = 'writing the MCP configuration';
+    if (plan.mcp.change !== 'unchanged') {
+      keep(plan.mcpPath);
+      writeMcpConfig(plan.mcpPath, plan.mcp.next);
+    }
+
+    step = 'writing agent files';
+    for (const f of plan.files) {
+      const abs = join(plan.projectDir, ...f.rel.split('/'));
+      if (f.status === 'unchanged') continue;
+      if (f.status === 'update' || f.status === 'replace-user-file') keep(abs);
+      writeFileAtomic(abs, f.content);
+    }
+
+    step = 'updating .gitignore';
+    applyGitignore(plan.gitignorePath, keep);
+  } catch (e) {
+    throw new InstallError(
+      `Setup stopped while ${step}: ${redactSecrets((e as Error).message, [input.token])}. ` +
+        `The project is partly configured; ${backups.length ? `backups of changed files: ${backups.join(', ')}. ` : ''}` +
+        'Fix the cause and run setup again (it repairs a partial install), or run uninstall to remove what was written.',
+      backups,
+    );
+  }
+
+  let tokenStored = false;
+  let tokenNote: string | undefined;
+  if (plan.persistToken && input.token) {
+    try {
+      const r = input.tokenStore.persist(input.token, plan.tokenOptions);
+      tokenStored = r.ok;
+      tokenNote = r.note;
+      if (!r.ok) warnings.push('The bearer token could not be stored. Kiro will not be able to authenticate until it is.');
+    } catch (e) {
+      warnings.push(`The bearer token could not be stored: ${redactSecrets((e as Error).message, [input.token])}`);
+    }
+  }
+
+  let powerPath: string | undefined;
+  let powerRebuilt: boolean | undefined;
+  if (plan.buildPower) {
+    try {
+      const b = buildPower(input.checkout, input.env ?? process.env);
+      powerPath = b.path;
+      powerRebuilt = b.rebuilt;
+    } catch (e) {
+      warnings.push(`The Kiro Power could not be built (optional): ${(e as Error).message}`);
+    }
+  }
+
+  const done: InstallManifest = { ...manifest, status: 'complete', installedAt: new Date().toISOString() };
+  writeManifest(plan.projectDir, done);
+  const result: ApplyResult = { backups, tokenStored, warnings, manifest: done };
   if (powerPath) result.powerPath = powerPath;
+  if (powerRebuilt !== undefined) result.powerRebuilt = powerRebuilt;
   if (tokenNote) result.tokenNote = tokenNote;
   return result;
 }

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { main } from '../src/cli/commands.js';
 import { loadPin, upstreamCacheDir } from '../src/upstream.js';
-import { cleanup, everything, makeDeps, makeFakeUpstream, makeIo, makeProject, SECRET, sharedEnv, tmp } from './helpers.js';
+import { cleanup, everything, makeDeps, makeIo, makeProject, SECRET, sharedEnv, tmp } from './helpers.js';
 
 let root: string;
 let project: string;
