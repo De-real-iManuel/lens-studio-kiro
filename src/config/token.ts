@@ -53,7 +53,9 @@ export function redactSecrets(text: string, secrets: ReadonlyArray<string | unde
   let out = text;
   const list = secrets.filter((s): s is string => typeof s === 'string' && s.length >= 4).sort((a, b) => b.length - a.length);
   for (const s of list) out = out.split(s).join(REDACTED);
-  return out.replace(/(Bearer\s+)[^\s"',;]+/gi, `$1${REDACTED}`);
+  // Shape-based fallback for credentials we were not told about: "Bearer " followed by 8 or more characters that include a digit or symbol.
+  // Plain words such as "bearer token" in our own messages are left alone.
+  return out.replace(/(Bearer\s+)(?=[^\s"',;]*[\d._~+\/=-])[^\s"',;]{8,}/gi, `$1${REDACTED}`);
 }
 
 /** Quote a string for POSIX sh. The result is always safe to place on a command line or in a sourced file. */
