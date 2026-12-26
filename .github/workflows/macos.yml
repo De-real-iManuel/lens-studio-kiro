@@ -1,0 +1,23 @@
+name: macOS (manual)
+# Not run automatically: GitHub's macOS runners were frequently unavailable and the jobs were cancelled while queued,
+# and the maintainers have no Mac to check results on. A contributor with a Mac can run this from the Actions tab
+# ("Run workflow") or locally with `LSK_REAL_PLATFORM_TESTS=1 npm test`. When it passes, move macos-latest into the
+# matrix of ci.yml and record the result in docs/compatibility.md.
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      # Enables the test that calls the real launchctl, using a throwaway variable name.
+      LSK_REAL_PLATFORM_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test

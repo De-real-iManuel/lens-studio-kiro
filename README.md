@@ -60,7 +60,7 @@ The bearer token grants control of your open Lens Studio project. It is stored i
 
 ## Known limitations
 
-- Verified on Windows with Kiro IDE and Lens Studio 5.26. macOS and Linux are covered by mocked tests plus real file-permission, `sh` and `launchctl` tests that run on those operating systems in CI; nothing has been run by hand on a Mac or a Linux desktop.
+- Verified on Windows with Kiro IDE and Lens Studio 5.26. Linux is covered by mocked tests plus real file-permission and `sh` tests in CI. macOS is covered by mocked tests, and its real tests ran once on a GitHub runner, but macOS is not in the automatic CI and nobody has run the tool on a Mac. **macOS testers are wanted** (see [docs/compatibility.md](docs/compatibility.md)). Nothing has been run by hand on a Linux desktop.
 - Persisting the token differs per OS and Kiro must be restarted to see it. On macOS the default is a `0600` file you load from a terminal (`kiro .`); GUI launches only see the token with `--launchd`, which does not survive a reboot. Linux `environment.d` is written to systemd's specification but systemd loading has not been tested.
 - Importing the generated Power is a manual step in Kiro's Powers panel. The CLI cannot do it.
 - Agents reference CLAD skills through `skill://~/.lens-studio-kiro/...` resource paths. Kiro documents `~` support for `skill://` resources, but this project has not confirmed skill discovery through that path in a real Kiro session (see [docs/compatibility.md](docs/compatibility.md)).
