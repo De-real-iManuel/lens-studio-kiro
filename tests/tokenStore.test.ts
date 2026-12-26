@@ -129,6 +129,12 @@ describe('redaction and quoting helpers', () => {
     assert.match(out, /Bearer \[REDACTED\]/);
     assert.ok(!redactSecrets('Authorization: Bearer abc.def-ghi', []).includes('abc.def'));
   });
+  it('does not mangle ordinary prose that mentions a bearer token', () => {
+    const sentence = 'store the bearer token for Kiro in: Windows user environment variable LENS_STUDIO_MCP_TOKEN';
+    assert.equal(redactSecrets(sentence, []), sentence);
+    assert.equal(redactSecrets('The bearer credential is invalid', [SECRET]), 'The bearer credential is invalid');
+    assert.ok(!redactSecrets('Authorization: Bearer abc123-XYZ.long_value', []).includes('abc123'));
+  });
   it('redacts a secret that contains regex or shell characters', () => {
     const tok = "a$b'c\\d.*";
     assert.ok(!redactSecrets(`oops ${tok} oops`, [tok]).includes(tok));
