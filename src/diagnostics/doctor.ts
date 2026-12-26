@@ -29,6 +29,8 @@ export interface DoctorOptions {
   runner?: Runner;
   tokenStore: TokenStore;
   probe?: (url: string, token: string | undefined) => Promise<ProbeResult>;
+  /** Do not contact Lens Studio. The live handshake check is reported as skipped. */
+  offline?: boolean;
   nodeVersion?: string;
 }
 
@@ -93,7 +95,11 @@ export async function runDoctor(opts: DoctorOptions): Promise<Check[]> {
   if (!manifest) {
     if (!checks.some((c) => c.id === 'installed')) add({ id: 'installed', label: 'Integration installed', status: 'fail', fix: 'Run `npx lens-studio-kiro setup`.' });
   } else {
-    add({ id: 'installed', label: 'Integration installed', status: 'pass', detail: `lens-studio-kiro ${manifest.version}, CLAD ${manifest.upstream.pluginVersion} (${manifest.upstream.commit.slice(0, 10)})` });
+    if (manifest.status === 'installing') {
+      add({ id: 'installed', label: 'Integration installed', status: 'fail', detail: 'a previous setup did not finish', fix: 'Run `npx lens-studio-kiro setup` again; it repairs a partial installation.' });
+    } else {
+      add({ id: 'installed', label: 'Integration installed', status: 'pass', detail: `lens-studio-kiro ${manifest.version}, CLAD ${manifest.upstream.pluginVersion} (${manifest.upstream.commit.slice(0, 10)})` });
+    }
     if (manifest.upstream.commit !== pin.commit) {
       add({ id: 'stale', label: 'Installed CLAD pin matches this version of lens-studio-kiro', status: 'warn', detail: `installed ${manifest.upstream.commit.slice(0, 10)}, current ${pin.commit.slice(0, 10)}`, fix: 'Run `npx lens-studio-kiro update`.' });
     }
@@ -141,11 +147,13 @@ export async function runDoctor(opts: DoctorOptions): Promise<Check[]> {
   const url = configured?.url ?? creds?.url;
   if (!url) {
     add({ id: 'handshake', label: 'Lens Studio MCP server answers', status: 'skip', detail: 'no endpoint known' });
+  } else if (opts.offline) {
+    add({ id: 'handshake', label: 'Lens Studio MCP server answers', status: 'skip', detail: 'skipped with --offline: nothing was sent to Lens Studio' });
   } else {
     const r = await probe(url, stored ?? creds?.token);
     add({
       id: 'handshake',
-      label: 'Lens Studio MCP server answers',
+      label: 'Lens Studio MCP server answers an initialize handshake',
       status: r.status === 'ok' ? 'pass' : 'fail',
       detail: r.status === 'ok' ? [r.serverName, r.serverVersion].filter(Boolean).join(' ') || r.message : r.message,
     });

@@ -23,8 +23,11 @@ Development dependencies (not shipped in the npm package): `typescript` (Apache-
 
 ### Things to be aware of
 
-- Two `.lspkg` binary packages ship upstream (`SimpleVertexBaseColor.lspkg`, `FlippedImage.lspkg`) without stated provenance. They are covered by the repository licence as published; this project does not independently verify their origin. They only reach a user's disk inside the cached upstream checkout and the generated Power.
-- `skills/build-music/tools/pattern.js` mentions GPL/AGPL projects as inspiration. The same skill forbids porting copyleft code, and the file states the implementation is original. Not independently reviewed.
+- **Unresolved: provenance of two `.lspkg` binary packages.** Upstream ships `skills/mesh-builder-scripting/resources/SimpleVertexBaseColor.lspkg` (about 4 KB) and `skills/specs-ndk/resources/LensStudio/FlippedImage.lspkg` (about 208 KB). The repository does not say who made them or under what terms beyond the repository-wide Apache-2.0 statement. This project has not established their origin and does not claim to have. Status:
+  - The npm package and this repository contain neither file. A packaging check (`scripts/check-pack.mjs`, run in CI) fails if any `.lspkg` or upstream skill content enters the package.
+  - Users' machines receive them only when `setup` downloads upstream directly from GitHub, and in the locally generated Power, which is byte-identical to upstream.
+  - They appear to be resources that the `mesh-builder-scripting` and `specs-ndk` skills use, so the generated Power keeps them. Removing them would change upstream content and may break those skills.
+  - **Recommendation:** do not redistribute the generated Power (or the upstream cache) to others until the owners confirm provenance, or exclude those two files if you do. Ask Specs Inc. to confirm origin and licence, and re-evaluate whether to exclude them from the generated Power by default if they cannot.- `skills/build-music/tools/pattern.js` mentions GPL/AGPL projects as inspiration. The same skill forbids porting copyleft code, and the file states the implementation is original. Not independently reviewed.
 - Fonts and icons that CLAD helps import (Google Fonts, Material Icons) have their own licences. They enter a user's Lens project, not this tool.
 - Snap terms govern use of Lens Studio and its MCP server, regardless of the Apache licence on CLAD.
 - "Lens Studio", "Snapchat", "Spectacles" and "SPECS" are not ours. They are used to describe what the tool works with, with a disclaimer in the README and NOTICE.

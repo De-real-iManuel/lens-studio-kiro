@@ -15,13 +15,13 @@ npx lens-studio-kiro setup
 The command shows what it will change and asks first. Use `--dry-run` to preview, `--yes` to skip the question (required when there is no terminal).
 
 After it finishes:
-1. Restart Kiro. The token environment variable is read at startup.
+1. Restart Kiro. The token environment variable is read at startup. On Linux, log out and back in, or start Kiro from a terminal that ran `. ~/.lens-studio-kiro/token.env`. On macOS, start Kiro from a terminal that ran that line (`kiro .`), or re-run setup with `--launchd` (token briefly visible in the process list; lost on reboot).
 2. Open the project folder as the Kiro workspace.
 3. In the MCP server view, confirm `lens-studio` is connected (reconnect if not).
 4. Select the `clad` agent and ask it to list the root objects of the scene.
 5. Optional: Powers panel, Add Custom Power, Import power from a folder, choose the path `setup` printed (`~/.lens-studio-kiro/power/lens-studio-clad`). If you imported an earlier prototype Power, remove it first to avoid duplicates.
 
-Run `npx lens-studio-kiro doctor` at any time. After restarting Lens Studio, re-run `setup` (port and token can change), then restart Kiro.
+Run `npx lens-studio-kiro doctor` at any time. It sends one MCP handshake to Lens Studio (no scene data); add `--offline` to avoid that. After restarting Lens Studio, re-run `setup` (port and token can change), then restart Kiro.
 
 ## Manual configuration (when detection fails)
 

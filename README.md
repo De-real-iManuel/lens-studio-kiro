@@ -38,11 +38,11 @@ Then restart Kiro, open that project folder as the workspace, check that `lens-s
 | Command | What it does |
 |---|---|
 | `setup` | Install or repair the integration. Idempotent. Re-run it after Lens Studio restarts on a new port or token. |
-| `doctor` | Check the installation and the live connection. `--json` for scripts. Exit code 1 on any failure. |
+| `doctor` | Check the installation and the live connection (one MCP handshake with Lens Studio; `--offline` skips it). `--json` for scripts. Exit code 1 on any failure. |
 | `update` | Re-apply the installation for the CLAD version this release pins. `update --check` compares versions with upstream without changing anything. |
 | `uninstall` | Remove exactly what `setup` recorded. `--force` also removes files you edited, `--purge` also removes the token, shared cache and Power. |
 
-Useful options: `--project <dir>`, `--url <endpoint>` (manual endpoint), `--token-stdin` (never pass tokens as arguments), `--dry-run`, `--yes`, `--with-hook`, `--no-power`, `--no-token`, `--upstream-dir <dir>` (offline). Run `npx lens-studio-kiro --help`.
+Useful options: `--project <dir>`, `--url <endpoint>` (manual endpoint), `--token-stdin` (never pass tokens as arguments), `--dry-run`, `--yes`, `--offline` (do not contact Lens Studio), `--launchd` (macOS only, see Security), `--with-hook`, `--no-power`, `--no-token`, `--upstream-dir <dir>` (use a local CLAD checkout instead of downloading). Run `npx lens-studio-kiro --help`.
 
 Details: [docs/installation.md](docs/installation.md), [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -54,14 +54,16 @@ CLAD was written for Claude Code, Cursor and Codex. What works in Kiro, what nee
 
 ## Security
 
-The bearer token grants control of your open Lens Studio project. It is stored only in a user-level environment variable (Windows) or a `0600` file plus launchd/`environment.d` (macOS/Linux), is sent only in the `Authorization` header of the MCP connection, and is never printed or logged. See [SECURITY.md](SECURITY.md).
+The bearer token grants control of your open Lens Studio project. It is stored in a user-level environment variable (Windows) or a `0600` file plus a systemd `environment.d` entry (Linux) or just the `0600` file (macOS; `--launchd` additionally uses `launchctl`, which exposes the token in the process list for a moment). It is sent only in the `Authorization` header of the MCP connection and is never printed or logged. See [SECURITY.md](SECURITY.md).
+
+**Contacting Lens Studio:** `setup` and `doctor` perform one MCP `initialize` handshake with the Lens Studio endpoint. No scene data is read or changed. Pass `--offline` to skip it.
 
 ## Known limitations
 
-- Verified on Windows with Kiro IDE and Lens Studio 5.26. macOS and Linux code paths are covered by unit tests with mocked system calls only.
-- Setting the token as a persistent environment variable differs per OS and Kiro must be restarted to see it. On macOS the launchd value does not survive a reboot.
+- Verified on Windows with Kiro IDE and Lens Studio 5.26. Linux is covered by mocked tests plus real file-permission and `sh` tests in CI. macOS is covered by mocked tests, and its real tests ran once on a GitHub runner, but macOS is not in the automatic CI and nobody has run the tool on a Mac. **macOS testers are wanted** (see [docs/compatibility.md](docs/compatibility.md)). Nothing has been run by hand on a Linux desktop.
+- Persisting the token differs per OS and Kiro must be restarted to see it. On macOS the default is a `0600` file you load from a terminal (`kiro .`); GUI launches only see the token with `--launchd`, which does not survive a reboot. Linux `environment.d` is written to systemd's specification but systemd loading has not been tested.
 - Importing the generated Power is a manual step in Kiro's Powers panel. The CLI cannot do it.
-- Agents reference CLAD skills through `skill://~/.lens-studio-kiro/...` resource paths. Skill discovery through this path form has not yet been confirmed on a clean machine (see [docs/compatibility.md](docs/compatibility.md)).
+- Agents reference CLAD skills through `skill://~/.lens-studio-kiro/...` resource paths. Kiro documents `~` support for `skill://` resources, but this project has not confirmed skill discovery through that path in a real Kiro session (see [docs/compatibility.md](docs/compatibility.md)).
 - The optional liveness hook is experimental.
 - Upstream Claude Code hooks do not run in Kiro.
 

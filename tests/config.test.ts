@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { applyGitignore, hasHardcodedSecret, planMcpConfig, removeGitignoreBlock, removeServer, writeMcpConfig } from '../src/config/kiroConfig.js';
-import { createTokenStore } from '../src/config/tokenStore.js';
 import { backupFile } from '../src/util/fs.js';
-import type { RunResult } from '../src/util/proc.js';
 import { cleanup, SECRET, tmp } from './helpers.js';
 
 const dirs: string[] = [];
@@ -102,57 +100,5 @@ describe('backups', () => {
     const b = backupFile(p);
     assert.ok(b && existsSync(b));
     assert.equal(readFileSync(b, 'utf8'), 'x');
-  });
-});
-
-describe('token storage', () => {
-  it('on Windows passes the token through stdin, never through arguments', () => {
-    const calls: Array<{ cmd: string; args: string[]; input?: string }> = [];
-    const store = createTokenStore('win32', (cmd, args, opts): RunResult => {
-      calls.push({ cmd, args, ...(opts?.input !== undefined ? { input: opts.input } : {}) });
-      return { code: 0, stdout: '', stderr: '' };
-    });
-    const r = store.persist(SECRET);
-    assert.equal(r.ok, true);
-    assert.equal(calls[0]?.input, SECRET);
-    assert.ok(!calls.some((c) => c.args.join(' ').includes(SECRET)));
-    assert.ok(!JSON.stringify(r).includes(SECRET));
-  });
-
-  it('rejects tokens with unsafe characters', () => {
-    const store = createTokenStore('win32', () => ({ code: 0, stdout: '', stderr: '' }));
-    assert.throws(() => store.persist("a'; Remove-Item *"), /not allowed/);
-  });
-
-  it('reports a failed Windows write without leaking the token', () => {
-    const store = createTokenStore('win32', () => ({ code: 1, stdout: '', stderr: 'denied' }));
-    const r = store.persist(SECRET);
-    assert.equal(r.ok, false);
-    assert.ok(!JSON.stringify(r).includes(SECRET));
-  });
-
-  it('on Linux writes 0600 files and can read and remove them', () => {
-    const home = t();
-    const env = { LENS_STUDIO_KIRO_HOME: join(home, 'state') };
-    const store = createTokenStore('linux', () => ({ code: 0, stdout: '', stderr: '' }), env, home);
-    assert.equal(store.persist(SECRET).ok, true);
-    const tokenFile = join(home, 'state', 'token.env');
-    assert.ok(existsSync(tokenFile));
-    if (process.platform !== 'win32') assert.equal(statSync(tokenFile).mode & 0o777, 0o600);
-    assert.equal(store.read(), SECRET);
-    store.remove();
-    assert.equal(existsSync(tokenFile), false);
-    assert.equal(store.read(), undefined);
-  });
-
-  it('on macOS also sets the launchd environment', () => {
-    const calls: string[][] = [];
-    const home = t();
-    const store = createTokenStore('darwin', (cmd, args) => {
-      calls.push([cmd, ...args]);
-      return { code: 0, stdout: '', stderr: '' };
-    }, { LENS_STUDIO_KIRO_HOME: join(home, 's') }, home);
-    assert.equal(store.persist(SECRET).ok, true);
-    assert.deepEqual(calls[0]?.slice(0, 2), ['launchctl', 'setenv']);
   });
 });

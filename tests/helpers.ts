@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Io } from '../src/cli/io.js';
-import type { TokenStore } from '../src/config/tokenStore.js';
+import type { PersistOptions, RemoveResult, TokenStore } from '../src/config/tokenStore.js';
 import type { Deps } from '../src/cli/commands.js';
 import type { ProbeResult } from '../src/detection/mcp.js';
 import { loadPin, upstreamCacheDir } from '../src/upstream.js';
@@ -97,17 +97,20 @@ export class FakeTokenStore implements TokenStore {
   value: string | undefined;
   persisted: string[] = [];
   removed = false;
-  persist(token: string) {
+  persistOptions: PersistOptions[] = [];
+  persist(token: string, opts: PersistOptions = {}) {
     this.value = token;
     this.persisted.push('x');
+    this.persistOptions.push(opts);
     return { ok: true, where: 'fake store', note: 'Restart Kiro.' };
   }
   read() {
     return this.value;
   }
-  remove() {
+  remove(): RemoveResult {
     this.value = undefined;
     this.removed = true;
+    return { removed: ['fake store'], kept: [] };
   }
   describe() {
     return 'fake store';

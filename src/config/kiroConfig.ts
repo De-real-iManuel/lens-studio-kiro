@@ -51,19 +51,52 @@ export interface McpPlan {
   next: McpConfigFile;
   /** True if an existing lens-studio entry will be replaced and it contained a literal token. */
   replacesHardcodedSecret: boolean;
+  /** True if the existing entry launched a local command (stdio). The command settings are dropped in favour of the URL. */
+  replacesLocalCommand: boolean;
+  /** Keys of the existing entry that are kept as they were (for example autoApprove or disabled). */
+  preservedKeys: string[];
+}
+
+const TRANSPORT_KEYS = ['command', 'args', 'env', 'cwd', 'type'];
+
+/**
+ * Build the lens-studio entry from the existing one: URL and Authorization header are set by this tool,
+ * everything else the user configured (autoApprove, disabled, timeouts, extra headers) is preserved.
+ */
+function mergeEntry(current: McpServerEntry | undefined, url: string): { entry: McpServerEntry; replacesLocalCommand: boolean; preservedKeys: string[] } {
+  if (!current) return { entry: buildServerEntry(url), replacesLocalCommand: false, preservedKeys: [] };
+  const replacesLocalCommand = typeof current.command === 'string';
+  const kept: McpServerEntry = {};
+  const preservedKeys: string[] = [];
+  for (const [k, v] of Object.entries(current)) {
+    if (k === 'url' || k === 'headers') continue;
+    if (replacesLocalCommand && TRANSPORT_KEYS.includes(k)) continue;
+    kept[k] = v;
+    preservedKeys.push(k);
+  }
+  const headers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(current.headers ?? {})) {
+    if (k.toLowerCase() !== 'authorization' && typeof v === 'string') headers[k] = v;
+  }
+  headers['Authorization'] = AUTH_HEADER_VALUE;
+  return { entry: { ...kept, url, headers }, replacesLocalCommand, preservedKeys };
 }
 
 /** Compute the new mcp.json content. Other servers and unknown top-level keys are preserved. */
 export function planMcpConfig(existing: McpConfigFile | undefined, url: string): McpPlan {
-  const entry = buildServerEntry(url);
-  if (!existing) return { change: 'create', next: { mcpServers: { [MCP_SERVER_NAME]: entry } }, replacesHardcodedSecret: false };
+  if (!existing) {
+    return { change: 'create', next: { mcpServers: { [MCP_SERVER_NAME]: buildServerEntry(url) } }, replacesHardcodedSecret: false, replacesLocalCommand: false, preservedKeys: [] };
+  }
   const current = existing.mcpServers[MCP_SERVER_NAME];
+  const { entry, replacesLocalCommand, preservedKeys } = mergeEntry(current, url);
   const same = current !== undefined && JSON.stringify(current) === JSON.stringify(entry);
   const next: McpConfigFile = { ...existing, mcpServers: { ...existing.mcpServers, [MCP_SERVER_NAME]: entry } };
   return {
     change: same ? 'unchanged' : current ? 'update' : 'add',
     next,
     replacesHardcodedSecret: hasHardcodedSecret(current),
+    replacesLocalCommand,
+    preservedKeys,
   };
 }
 
@@ -85,14 +118,14 @@ export function removeServer(path: string): 'removed' | 'file-now-empty' | 'abse
 const BEGIN = '# >>> lens-studio-kiro (managed block, safe to delete) >>>';
 const END = '# <<< lens-studio-kiro <<<';
 
-export const GITIGNORE_LINES = ['.kiro/settings/mcp.json', '.kiro/settings/*.bak-*', '.kiro/lens-studio-kiro.json'];
+export const GITIGNORE_LINES = ['.kiro/settings/mcp.json', '.kiro/**/*.bak-*', '.gitignore.bak-*', '.kiro/lens-studio-kiro.json'];
 
 export function gitignoreBlock(): string {
   return [BEGIN, ...GITIGNORE_LINES, END, ''].join('\n');
 }
 
 /** Insert or refresh the managed block, leaving everything else (including Lens Studio's managed block) untouched. */
-export function applyGitignore(path: string): 'created' | 'updated' | 'unchanged' {
+export function applyGitignore(path: string, beforeWrite?: (path: string) => void): 'created' | 'updated' | 'unchanged' {
   const had = existsSync(path);
   const text = had ? readFileSync(path, 'utf8') : '';
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
@@ -102,6 +135,7 @@ export function applyGitignore(path: string): 'created' | 'updated' | 'unchanged
   if (re.test(text)) next = text.replace(re, block);
   else next = text + (text && !/\r?\n$/.test(text) ? eol : '') + block;
   if (next === text) return 'unchanged';
+  if (had) beforeWrite?.(path);
   writeFileAtomic(path, next);
   return had ? 'updated' : 'created';
 }

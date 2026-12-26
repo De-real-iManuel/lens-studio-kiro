@@ -17,7 +17,9 @@ Start with `npx lens-studio-kiro doctor` in the project folder. It names the fai
 | `CLAD upstream failed verification` | Cache tampered with or incomplete | Delete `~/.lens-studio-kiro/upstream` and run `setup` again. |
 | Setup exits with code 2 without changes | No terminal to confirm in | Add `--yes`. |
 | Garbled check marks in the console | Legacy Windows console code page | Plain `[ok]`/`[x]` markers are used outside Windows Terminal and VS Code terminals. Use one of those, or set `LSK_UNICODE=1` to force check marks. |
-| macOS: 401 after reboot | launchd environment is cleared on reboot | Re-run `setup`, or `source ~/.lens-studio-kiro/token.env` in the shell you start Kiro from. |
+| macOS or Linux: 401, or Kiro cannot see the token | The variable is not in the environment Kiro was started from | Start Kiro from a terminal after `. ~/.lens-studio-kiro/token.env` (`kiro .`). Linux: log out and in once for `environment.d`. macOS GUI launch: `setup --launchd` (clears on reboot). |
+| `doctor` reports `timeout` | Lens Studio busy, a dialog is open, or the endpoint is not Lens Studio | Check the Lens Studio window; try again. No request is retried automatically. |
+| `doctor` says it contacted Lens Studio and you did not want that | By design: one initialize handshake | Use `doctor --offline`. |
 
 Never paste the token into an issue. Redact it from logs and screenshots.
 

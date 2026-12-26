@@ -11,8 +11,22 @@ Status words: **Verified** (observed on a real machine on 2026-12-23), **Unverif
 | Kiro connects to Lens Studio's MCP server (HTTP, bearer header from `${ENV}`) | Verified | Windows. Read-only `scene-graphql` query returned 119 objects. |
 | Lens Studio tools visible and callable in Kiro | Verified | About 40 tools listed, including `scene-graphql`, `asset-graphql`, `VirtualScene`, `ExecuteEditorCode`, `RecompileTypeScriptTool`, `RunAndCollectLogsTool`, `CaptureRuntimeViewTool`, `QueryRuntimeSceneTool`, `PreviewPanelTool`, and the `leaf_*` tools. The server decides the list; this project does not add tools. |
 | Dynamic port handling | Verified (config rewrite), Unverified (live restart cycle) | `setup` re-reads `.mcp.json`; `doctor` reports a port mismatch. |
-| macOS and Linux | Unverified | Token storage and detection paths are unit-tested with mocked system calls. Lens Studio has no Linux build. |
+| macOS and Linux token storage | Partly verified | See the matrix below. Real systemd loading of `environment.d` and real GUI-launch behavior on macOS have not been tested. Lens Studio has no Linux build. |
 | Kiro CLI | Unverified | Same MCP and agent files are expected to work; not tested. |
+
+## Token persistence verification matrix
+
+| Check | Windows | Linux | macOS |
+|---|---|---|---|
+| Command construction, stdin transfer, error handling, redaction (mocked system calls) | Automated, CI | Automated, CI | Automated, CI |
+| Real PowerShell round trip with quotes, `$`, backticks, `%` (throwaway variable name) | Automated on the Windows runner; also run on the maintainer's machine | n/a | n/a |
+| Real `sh` sources the snippet and gets the exact token for 28 hostile tokens | Run with Git's sh on the maintainer's machine; not on the Windows runner | Automated on the Linux runner | Automated on the macOS runner |
+| Real file modes 0600 and 0700 | n/a (Windows ignores modes) | Automated on the Linux runner | Automated on the macOS runner |
+| `environment.d` encoding | n/a | Checked against an independent decoder written from environment.d(5); **not** loaded by a real systemd | n/a |
+| Real `launchctl setenv`, read back, unset | n/a | n/a | Automated on the macOS runner only if that job runs (`LSK_REAL_PLATFORM_TESTS=1`) |
+| Reboot persistence | Windows env persists | not tested | launchd does **not** persist across reboot (documented) |
+
+**macOS status: community verification wanted.** The maintainers have no Mac. GitHub-hosted macOS jobs often waited for a runner until GitHub cancelled them, so macOS is not part of the automatic CI. Evidence so far: in one run (51638584401, 2026-12-24) the macOS jobs for Node 18 and 22 ran to completion with 169 of 169 tests passing, including the real `launchctl` test, real `sh` and real file-mode checks, on a GitHub-hosted runner. No one has used the tool by hand on a Mac, and Kiro GUI-launch behavior is untested. To help: run `LSK_REAL_PLATFORM_TESTS=1 npm test` on a Mac, or start the "macOS (manual)" workflow from the Actions tab, then try `npx lens-studio-kiro setup --dry-run` and `doctor --offline` on a real project and open an issue with the result. After a contributor confirms, add `macos-latest` back to the matrix in `.github/workflows/ci.yml`.
 
 ## CLAD skills (77)
 

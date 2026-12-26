@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ensureDir, isDirectory, packageRoot, readJsonFile } from './util/fs.js';
 import { run, type Runner } from './util/proc.js';
 import { stateDir } from './platform.js';
+import { markStateDir } from './state.js';
 
 export interface UpstreamPin {
   repository: string;
@@ -122,6 +123,7 @@ export function ensureUpstream(opts: { env?: NodeJS.ProcessEnv; runner?: Runner;
   if (runner('git', ['--version']).code !== 0) {
     throw new Error('git is required to download the pinned CLAD upstream. Install git, or pass --upstream-dir <path> with an existing checkout.');
   }
+  markStateDir(env);
   opts.log?.(`Downloading CLAD upstream ${pin.commit.slice(0, 10)} ...`);
   ensureDir(checkout);
   const steps: string[][] = [

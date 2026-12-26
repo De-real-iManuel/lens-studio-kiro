@@ -13,6 +13,8 @@ export interface InstallManifest {
   tool: 'lens-studio-kiro';
   version: string;
   installedAt: string;
+  /** "installing" until every step finished. An interrupted setup leaves "installing", which doctor reports and a re-run repairs. */
+  status: 'installing' | 'complete';
   upstream: { repository: string; commit: string; pluginVersion: string };
   mcp: { server: string; url: string; createdFile: boolean };
   gitignoreManaged: boolean;
