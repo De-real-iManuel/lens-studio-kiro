@@ -1,6 +1,6 @@
 {
     "name": "lens-studio-kiro",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "description": "Independent community integration that connects Kiro IDE to Lens Studio's built-in MCP server and the CLAD skills and agents.",
     "license": "Apache-2.0",
     "author": {
