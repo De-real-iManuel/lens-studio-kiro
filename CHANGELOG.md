@@ -2,9 +2,19 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/). Versions below 1.0 may change behavior between minor releases.
 
-## [0.1.0] - unreleased
+## [0.1.2] - 2026-12-26
 
-First pre-release. Not published to npm yet.
+Published to npm. 0.1.1 was tagged but never published, so 0.1.2 is the first release with the fix below.
+
+### Fixed
+- Ordinary text such as "store the bearer token for Kiro" was printed as "store the bearer [REDACTED] for Kiro". The shape-based redaction fallback now only matches `Bearer` followed by a credential-looking value. Known secrets are still always redacted.
+
+### Verified
+- `doctor` against a live Lens Studio 5.26 on Windows: the MCP handshake succeeds and every check passes (see docs/live-verification.md).
+
+## [0.1.0] - 2026-12-26
+
+First release.
 
 ### Added
 - `setup`, `doctor`, `update` (with `--check`) and `uninstall` (with `--force` and `--purge`) commands.
@@ -26,7 +36,7 @@ First pre-release. Not published to npm yet.
 - MCP handshake follows the lifecycle: one `initialize`, then `notifications/initialized`, session termination if a session was opened; at most one sequential retry and only after an explicit unsupported-version error; bounded time and size.
 
 ### Known limitations
-- Verified by hand on Windows only. macOS and Linux token storage is covered by mocked tests plus real `sh`, file-permission and `launchctl` tests on GitHub-hosted runners (all Linux jobs passed, and macOS Node 18 and 22 passed once; macOS is excluded from automatic CI because GitHub's macOS runners were often unavailable, and needs a contributor with a Mac). Real `environment.d` loading by systemd has not been tested.
+- Verified by hand on Windows only (see docs/live-verification.md). macOS and Linux token storage is covered by mocked tests plus real `sh`, file-permission and `launchctl` tests on GitHub-hosted runners (all Linux jobs passed, and macOS Node 18 and 22 passed once; macOS is excluded from automatic CI because GitHub's macOS runners were often unavailable, and needs a contributor with a Mac). Real `environment.d` loading by systemd has not been tested.
 - The generated Power and the `skill://~/...` agent resources have not been imported or loaded in a real Kiro session by this project.
 - Upstream Claude Code hooks do not run in Kiro; the optional hook is experimental and its matcher is unconfirmed.
 - Two `.lspkg` files in upstream CLAD have unknown provenance. See `docs/licensing.md`.

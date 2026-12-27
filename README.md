@@ -2,7 +2,7 @@
 
 Connect [Kiro](https://kiro.dev) to Lens Studio's built-in MCP server and the [CLAD](https://github.com/lens-studio-devs/ls-extensions) skills and agents, with one command.
 
-> **Independent community project.** Not an official Snap, Lens Studio, Spectacles or Kiro product, and not endorsed by Snap Inc., Specs Inc. or AWS. Names such as Lens Studio, Spectacles and SPECS belong to their owners. This project is status **0.1.0, pre-release**: see [Known limitations](#known-limitations).
+> **Independent community project.** Not an official Snap, Lens Studio, Spectacles or Kiro product, and not endorsed by Snap Inc., Specs Inc. or AWS. Names such as Lens Studio, Spectacles and SPECS belong to their owners. Current version: **0.1.x, early release**. See [Known limitations](#known-limitations) and the [live verification log](docs/live-verification.md) for what has and has not been tested.
 
 ## What it does
 

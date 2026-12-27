@@ -8,9 +8,9 @@ Status words: **Verified** (observed on a real machine on 2026-12-23), **Unverif
 
 | Capability | Status | Detail |
 |---|---|---|
-| Kiro connects to Lens Studio's MCP server (HTTP, bearer header from `${ENV}`) | Verified | Windows. Read-only `scene-graphql` query returned 119 objects. |
+| Kiro connects to Lens Studio's MCP server (HTTP, bearer header from `${ENV}`) | Verified | Windows. Read-only `scene-graphql` query returned 119 objects. |`n| `lens-studio-kiro doctor` handshake against a live Lens Studio | Verified (2026-12-26) | Published 0.1.2, Lens Studio 5.26, Windows. One `initialize` plus `notifications/initialized`; the server answered as "Lens Studio MCP Server 1.0.0". Details in [live-verification.md](live-verification.md). |
 | Lens Studio tools visible and callable in Kiro | Verified | About 40 tools listed, including `scene-graphql`, `asset-graphql`, `VirtualScene`, `ExecuteEditorCode`, `RecompileTypeScriptTool`, `RunAndCollectLogsTool`, `CaptureRuntimeViewTool`, `QueryRuntimeSceneTool`, `PreviewPanelTool`, and the `leaf_*` tools. The server decides the list; this project does not add tools. |
-| Dynamic port handling | Verified (config rewrite), Unverified (live restart cycle) | `setup` re-reads `.mcp.json`; `doctor` reports a port mismatch. |
+| Dynamic port handling | Verified (config rewrite), Unverified (live restart cycle) | `setup` re-reads `.mcp.json`; `doctor` reports a port mismatch. In the 2026-12-26 live run Lens Studio reopened on the same port and token, so a changed port or token has not been seen live. |
 | macOS and Linux token storage | Partly verified | See the matrix below. Real systemd loading of `environment.d` and real GUI-launch behavior on macOS have not been tested. Lens Studio has no Linux build. |
 | Kiro CLI | Unverified | Same MCP and agent files are expected to work; not tested. |
 
